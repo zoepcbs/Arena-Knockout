@@ -1,4 +1,5 @@
 
+using UnityEngine.SceneManagement;
 using UnityEngine;
 using TMPro;
 
@@ -26,9 +27,18 @@ public class GameManager : MonoBehaviour
 
     public bool isPlaying = true;
 
+    [Header("Levels")]
+    public int levelNumber = 1;
+    public string nextSceneName;              // "Level2", "Level3", or empty on Level 3
+    public string firstSceneName = "Level1";
+    public float sceneLoadDelay = 2f;
+    public TMP_Text levelText;
+
     void Start()
     {
-        currentAttempts = startingAttempts;
+        if (levelNumber == 1 || GameSession.attempts <= 0)
+            GameSession.attempts = startingAttempts;
+        currentAttempts = GameSession.attempts;
         timeRemaining = survivalTime;
         enemiesRemaining = totalEnemies;
         coinsCollected = 0;
@@ -93,6 +103,7 @@ public class GameManager : MonoBehaviour
             return;
 
         currentAttempts--;
+        GameSession.attempts = currentAttempts;
         UpdateUI();
 
         if (currentAttempts <= 0)
@@ -127,27 +138,40 @@ public class GameManager : MonoBehaviour
                 "Survive: " +
                 Mathf.CeilToInt(timeRemaining) + "s";
         }
+
+        if (levelText != null)
+        { 
+            levelText.text = "Level " + levelNumber; 
+        }
     }
 
     public void WinGame()
     {
-        if (!isPlaying)
-            return;
-
+        if (!isPlaying) return;
         isPlaying = false;
 
-        if (statusText != null)
-            statusText.text = "YOU WIN!";
+        if (string.IsNullOrEmpty(nextSceneName))
+        {
+            if (statusText != null) statusText.text = "YOU BEAT ALL 3 LEVELS!";
+            Invoke(nameof(LoadFirstLevel), sceneLoadDelay + 2f);
+        }
+        else
+        {
+            if (statusText != null) statusText.text = "LEVEL COMPLETE!";
+            Invoke(nameof(LoadNextLevel), sceneLoadDelay);
+        }
     }
 
     public void LoseGame()
     {
-        if (!isPlaying)
-            return;
-
+        if (!isPlaying) return;
         isPlaying = false;
 
-        if (statusText != null)
-            statusText.text = "GAME OVER";
+        GameSession.attempts = 0;
+        if (statusText != null) statusText.text = "GAME OVER - BACK TO LEVEL 1";
+        Invoke(nameof(LoadFirstLevel), sceneLoadDelay);
     }
+
+    void LoadNextLevel() { SceneManager.LoadScene(nextSceneName); }
+    void LoadFirstLevel() { SceneManager.LoadScene(firstSceneName); }
 }
