@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class Collectible : MonoBehaviour
@@ -12,9 +11,17 @@ public class Collectible : MonoBehaviour
 
             if (powerUp != null)
             {
+                // Grow the player and boost push strength
                 powerUp.CollectCoin();
-                Debug.Log("Coin collected! Player upgraded.");
 
+                // Update the HUD coin counter
+                GameManager gameManager =
+                    FindFirstObjectByType<GameManager>();
+
+                if (gameManager != null)
+                    gameManager.CollectCoin();
+
+                Debug.Log("Coin collected! Player upgraded.");
                 gameObject.SetActive(false);
             }
         }
