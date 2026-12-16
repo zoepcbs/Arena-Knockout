@@ -4793,7 +4793,7 @@ GameObject:
   - component: {fileID: -767781187498225399}
   - component: {fileID: 425617566757029209}
   m_Layer: 0
-  m_Name: Obstacle 02
+  m_Name: Enemy
   m_TagString: Enemy
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

@@ -17,6 +17,11 @@ public class SpawnManager : MonoBehaviour
     [Range(0f, 1f)]
     public float extraEnemyChance = 0.35f;
 
+    [Header("Enemy Aggression (set per level)")]
+    public float enemySpeed = 4f;
+    public float enemyPushForce = 20f;
+    public float enemyPushCooldown = 1.5f;
+
     private int enemiesSpawned = 0;
     private float spawnTimer = 0f;
     private float nextSpawnTime;
@@ -88,11 +93,22 @@ public class SpawnManager : MonoBehaviour
         Transform selectedSpawnPoint =
             spawnPoints[randomIndex];
 
-        Instantiate(
+        GameObject enemy = Instantiate(
             objectPrefab,
             selectedSpawnPoint.position,
             selectedSpawnPoint.rotation
         );
+
+        EnemyMovement move = enemy.GetComponent<EnemyMovement>();
+        if (move != null)
+            move.moveSpeed = enemySpeed;
+
+        EnemyPush push = enemy.GetComponent<EnemyPush>();
+        if (push != null)
+        {
+            push.pushForce = enemyPushForce;
+            push.pushCooldown = enemyPushCooldown;
+        }
 
         enemiesSpawned++;
 
