@@ -23,10 +23,10 @@ RenderSettings:
   m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
-  m_AmbientIntensity: 1
+  m_AmbientIntensity: 0.6
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 2100000, guid: 9e60749e4b7c25347ba5d5856e0a143c, type: 2}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 860a66ca4259b384f9ec01b687f71c3c, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -3168,6 +3168,7 @@ RectTransform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 75024257}
   - {fileID: 615631998}
   - {fileID: 1837908066}
   - {fileID: 1139328034}
@@ -3179,7 +3180,6 @@ SceneRoots:
   - {fileID: 1805120031}
   - {fileID: 565382802}
   - {fileID: 1336327976}
-  - {fileID: 75024257}
   - {fileID: 1558375147}
   - {fileID: 1889782548}
   - {fileID: 1304177216}
