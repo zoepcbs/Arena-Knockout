@@ -1,11 +1,13 @@
-//OpenAI Credit
+//OpenAI + Claude Credit
 using UnityEngine;
 
 public class EnemyMovement : MonoBehaviour
 {
     public float moveSpeed = 2f;
     public float stoppingDistance = 1.2f;
-    private float rotationSpeed = 1.0f;
+
+    // Degrees per second the enemy turns to face the player
+    [SerializeField] private float rotationSpeed = 360f;
 
     private Transform player;
     private Rigidbody rb;
@@ -25,7 +27,6 @@ public class EnemyMovement : MonoBehaviour
 
     void FixedUpdate()
     {
-
         FacePlayer();
 
         if (player == null || rb == null)
@@ -51,7 +52,6 @@ public class EnemyMovement : MonoBehaviour
         rb.MovePosition(newPosition);
     }
 
-
     void FacePlayer()
     {
         if (player == null || rb == null)
@@ -63,6 +63,7 @@ public class EnemyMovement : MonoBehaviour
         if (direction.sqrMagnitude < 0.001f)
             return;
 
+        // Negative direction because the enemy model faces backward on import
         Quaternion targetRotation =
             Quaternion.LookRotation(-direction, Vector3.up);
 
@@ -70,7 +71,7 @@ public class EnemyMovement : MonoBehaviour
             Quaternion.RotateTowards(
                 rb.rotation,
                 targetRotation,
-                360f * Time.fixedDeltaTime
+                rotationSpeed * Time.fixedDeltaTime
             )
         );
     }
