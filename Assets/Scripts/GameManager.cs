@@ -38,6 +38,7 @@ public class GameManager : MonoBehaviour
     {
         if (levelNumber == 1 || GameSession.attempts <= 0)
             GameSession.attempts = startingAttempts;
+
         currentAttempts = GameSession.attempts;
         timeRemaining = survivalTime;
         enemiesRemaining = totalEnemies;

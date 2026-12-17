@@ -14,14 +14,7 @@ public class RotatingObstacle : MonoBehaviour
         rb = GetComponent<Rigidbody>();
     }
 
-    void Update()
-    {
-        if (Keyboard.current != null &&
-            Keyboard.current.spaceKey.wasPressedThisFrame)
-        {
-            isActive = !isActive;
-        }
-    }
+   
 
     void FixedUpdate()
     {

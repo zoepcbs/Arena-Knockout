@@ -14,7 +14,7 @@ public class PlayerPush : MonoBehaviour
     {
         // Press F to push enemies
         if (Keyboard.current != null &&
-            Keyboard.current.fKey.wasPressedThisFrame &&
+            Keyboard.current.spaceKey.wasPressedThisFrame &&
             Time.time >= nextPushTime)
         {
             PushEnemies();
