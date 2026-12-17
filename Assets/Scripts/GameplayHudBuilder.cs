@@ -163,11 +163,11 @@ public class GameplayHudBuilder : MonoBehaviour
         GUI.Label(new Rect(textX, startY + lineH * 2, textW, lineH), _coinsDisplay, _hudTextStyle);
         GUI.Label(new Rect(textX, startY + lineH * 3, textW, lineH), _enemiesDisplay, _hudTextStyle);
 
-        // Top-right timer box with matching cyan border
+        // Bottom-center timer box with matching cyan border
         float timerW = 220f;
         float timerH = 48f;
-        float timerX = Screen.width - timerW - 24f;
-        float timerY = 76f;
+        float timerX = (Screen.width - timerW) * 0.5f;
+        float timerY = Screen.height - timerH - 24f;
 
         if (showPanelFrame)
         {

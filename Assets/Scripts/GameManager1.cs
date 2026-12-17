@@ -1,4 +1,7 @@
-﻿using UnityEngine;
+﻿// Credit to Claude
+
+using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 public class GameManager1 : MonoBehaviour
@@ -17,8 +20,39 @@ public class GameManager1 : MonoBehaviour
     [SerializeField] private AudioClip levelStartSfx;
     [SerializeField] private AudioClip knockoutSfx;
 
+    [Header("Gameplay SFX")]
+    [SerializeField] private AudioClip pushHitSfx;
+    [SerializeField] private AudioClip pylonHitSfx;
+    [SerializeField] private AudioClip coinSfx;
+
+    [Header("Music")]
+    [SerializeField] private AudioSource musicSource;
+    [SerializeField] private AudioClip menuMusic;
+    [SerializeField] private AudioClip battleMusic;
+    [SerializeField] private AudioClip winMusic;
+    [SerializeField] private AudioClip loseMusic;
+
+    [Header("Level Title Card (seconds)")]
+    [SerializeField] private float titleFadeIn = 0.6f;
+    [SerializeField] private float titleHold = 1.0f;
+    [SerializeField] private float titleFadeOut = 0.9f;
+
     public bool IsPaused { get; private set; }
     public bool IsSfxMuted { get; private set; }
+
+    // Win / lose overlay
+    private bool showResult;
+    private string resultTitle;
+    private string resultSubtitle;
+    private Color resultColor;
+    private GUIStyle resultTitleStyle;
+    private GUIStyle resultSubStyle;
+
+    // Level title card
+    private bool showLevelTitle;
+    private float levelTitleStartTime;
+    private string levelTitleText;
+    private GUIStyle levelTitleStyle;
 
     private void Awake()
     {
@@ -35,6 +69,19 @@ public class GameManager1 : MonoBehaviour
         {
             sfxSource = GetComponent<AudioSource>();
         }
+
+        // If the music source wasn't assigned, use the first other AudioSource (the "Music" child)
+        if (musicSource == null)
+        {
+            foreach (AudioSource s in GetComponentsInChildren<AudioSource>())
+            {
+                if (s != sfxSource)
+                {
+                    musicSource = s;
+                    break;
+                }
+            }
+        }
     }
 
     private void OnEnable()
@@ -47,15 +94,47 @@ public class GameManager1 : MonoBehaviour
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
+    private void Start()
+    {
+        if (Instance != this) return;
+        PlayMusicForActiveScene();
+    }
+
+    private void Update()
+    {
+        if (Instance != this) return;
+
+        // Esc pauses and resumes during a level
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            TogglePause();
+        }
+    }
+
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        if (Instance != this) return; // ignore duplicates that are about to be destroyed
+
         Time.timeScale = 1f;
         IsPaused = false;
+        showResult = false;
+        showLevelTitle = false;
 
         if (IsInLevel())
         {
             PlaySfx(levelStartSfx);
+
+            // "LEVEL 1", "LEVEL 2", ... based on the scene's position in the level list
+            int levelIndex = System.Array.IndexOf(levelScenes, scene.name);
+            if (levelIndex >= 0)
+            {
+                levelTitleText = "LEVEL " + (levelIndex + 1);
+                levelTitleStartTime = Time.unscaledTime;
+                showLevelTitle = true;
+            }
         }
+
+        PlayMusicForActiveScene();
     }
 
     // --- Navigation ---
@@ -99,7 +178,12 @@ public class GameManager1 : MonoBehaviour
     public void QuitGame()
     {
         PlayClick();
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false; // stops Play mode when testing in the Editor
+#else
         Application.Quit();
+#endif
     }
 
     // --- Pause & Play ---
@@ -130,15 +214,32 @@ public class GameManager1 : MonoBehaviour
         PlaySfx(resumeSfx);
     }
 
+    // --- Win / Lose overlay ---
+
+    public void ShowResult(bool won, string reason)
+    {
+        showResult = true;
+        resultTitle = won ? "YOU WIN!" : "YOU LOSE";
+        resultSubtitle = reason;
+        resultColor = won ? new Color(0.25f, 1f, 0.35f, 1f) : new Color(1f, 0.25f, 0.25f, 1f);
+    }
+
     // --- Audio ---
 
+    // Mutes or unmutes ALL sound (effects and music)
     public void ToggleSfxMute()
     {
         IsSfxMuted = !IsSfxMuted;
+
         if (sfxSource != null)
         {
             sfxSource.mute = IsSfxMuted;
         }
+        if (musicSource != null)
+        {
+            musicSource.mute = IsSfxMuted;
+        }
+
         if (!IsSfxMuted)
         {
             PlayClick();
@@ -147,6 +248,9 @@ public class GameManager1 : MonoBehaviour
 
     public void PlayClick() => PlaySfx(buttonClickSfx);
     public void PlayKnockoutSfx() => PlaySfx(knockoutSfx);
+    public void PlayPushHitSfx() => PlaySfx(pushHitSfx);
+    public void PlayPylonHitSfx() => PlaySfx(pylonHitSfx);
+    public void PlayCoinSfx() => PlaySfx(coinSfx);
 
     public void PlaySfx(AudioClip clip)
     {
@@ -154,6 +258,27 @@ public class GameManager1 : MonoBehaviour
         {
             sfxSource.PlayOneShot(clip);
         }
+    }
+
+    // --- Music ---
+
+    public void PlayWinMusic() => PlayMusic(winMusic);
+    public void PlayLoseMusic() => PlayMusic(loseMusic);
+
+    private void PlayMusicForActiveScene()
+    {
+        if (IsInLevel()) PlayMusic(battleMusic);
+        else PlayMusic(menuMusic);
+    }
+
+    private void PlayMusic(AudioClip clip)
+    {
+        if (musicSource == null || clip == null) return;
+        if (musicSource.clip == clip && musicSource.isPlaying) return;
+
+        musicSource.clip = clip;
+        musicSource.loop = true;
+        musicSource.Play();
     }
 
     public bool IsInLevel()
@@ -166,10 +291,13 @@ public class GameManager1 : MonoBehaviour
         return false;
     }
 
+    // --- UI (OnGUI menus) ---
+
     private bool showInstructionsInMenu;
     private GUIStyle boxStyle;
     private GUIStyle buttonStyle;
     private GUIStyle labelStyle;
+    private GUIStyle tipStyle;
     private Texture2D panelBgTex;
     private Texture2D buttonNormalTex;
     private Texture2D buttonHoverTex;
@@ -233,7 +361,6 @@ public class GameManager1 : MonoBehaviour
         buttonStyle.active.background = buttonHoverTex;
         buttonStyle.active.textColor = neonMagenta;
 
-        // Inside InitGuiStyles():
         labelStyle = new GUIStyle(GUI.skin.label)
         {
             fontSize = 22,
@@ -243,6 +370,14 @@ public class GameManager1 : MonoBehaviour
         };
         labelStyle.normal.textColor = new Color(0.75f, 0.98f, 1f, 1f);
 
+        tipStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 14,
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.MiddleRight
+        };
+        SetAllTextColors(tipStyle, new Color(0.75f, 0.98f, 1f, 1f));
+
         stylesInitialized = true;
     }
 
@@ -251,13 +386,12 @@ public class GameManager1 : MonoBehaviour
         InitGuiStyles();
 
         string activeScene = SceneManager.GetActiveScene().name;
-        Color prevBg = GUI.backgroundColor;
         GUI.backgroundColor = Color.white; // Keep custom neon textures true to color
 
         if (activeScene == mainMenuScene)
         {
             float boxWidth = 520f;
-            float boxHeight = showInstructionsInMenu ? 410f : 340f;
+            float boxHeight = showInstructionsInMenu ? 470f : 380f;
             float x = (Screen.width - boxWidth) * 0.5f;
             float y = (Screen.height - boxHeight) * 0.5f;
 
@@ -280,24 +414,29 @@ public class GameManager1 : MonoBehaviour
                     showInstructionsInMenu = true;
                 }
 
-                string sfxLabel = IsSfxMuted ? "SFX: OFF" : "SFX: ON";
+                string sfxLabel = IsSfxMuted ? "SOUND: OFF" : "SOUND: ON";
                 if (GUI.Button(new Rect(btnX, y + 216, btnW, btnH), sfxLabel, buttonStyle))
                 {
                     ToggleSfxMute();
                 }
+
+                if (GUI.Button(new Rect(btnX, y + 288, btnW, btnH), "QUIT", buttonStyle))
+                {
+                    QuitGame();
+                }
             }
-            // Inside OnGUI(), replace the `else` block under `if (!showInstructionsInMenu)` with this:
             else
             {
                 GUI.Label(
-                    new Rect(x + 30, y + 65, boxWidth - 60, 225),
-                    "Move and knock opponents out of the arena.\n\n" +
+                    new Rect(x + 30, y + 65, boxWidth - 60, 290),
+                    "Dodge obstacles and knock opponents out of the arena\n\n" +
+                    "OR survive for 60 seconds!\n\n" +
                     "Press SPACE to push enemies back.\n\n" +
-                    "Dodge hazards and rotating obstacles",
+                    "Collect coins to become stronger!",
                     labelStyle
                 );
 
-                if (GUI.Button(new Rect(x + 55, y + 325, boxWidth - 110, 56), "BACK", buttonStyle))
+                if (GUI.Button(new Rect(x + 55, y + 385, boxWidth - 110, 56), "BACK", buttonStyle))
                 {
                     PlayClick();
                     showInstructionsInMenu = false;
@@ -311,6 +450,9 @@ public class GameManager1 : MonoBehaviour
             {
                 TogglePause();
             }
+
+            // ESC hint under the pause button
+            GUI.Label(new Rect(Screen.width - 235, 68, 215, 24), "Click here or press ESC", tipStyle);
 
             if (IsPaused)
             {
@@ -339,5 +481,109 @@ public class GameManager1 : MonoBehaviour
                 }
             }
         }
+
+        DrawLevelTitle();
+        DrawResultOverlay();
+    }
+
+    private void DrawLevelTitle()
+    {
+        if (!showLevelTitle || !IsInLevel()) return;
+
+        float t = Time.unscaledTime - levelTitleStartTime;
+        float total = titleFadeIn + titleHold + titleFadeOut;
+
+        if (t >= total)
+        {
+            showLevelTitle = false;
+            return;
+        }
+
+        float alpha;
+        if (t < titleFadeIn) alpha = t / titleFadeIn;
+        else if (t < titleFadeIn + titleHold) alpha = 1f;
+        else alpha = 1f - (t - titleFadeIn - titleHold) / titleFadeOut;
+
+        if (levelTitleStyle == null)
+        {
+            levelTitleStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter
+            };
+        }
+
+        levelTitleStyle.fontSize = Mathf.RoundToInt(Screen.height * 0.2f);
+
+        Rect rect = new Rect(0f, Screen.height * 0.5f - Screen.height * 0.15f, Screen.width, Screen.height * 0.3f);
+        Color magenta = new Color(1f, 0.2f, 0.8f, 1f);
+
+        DrawOutlinedLabel(rect, levelTitleText, levelTitleStyle, magenta, alpha);
+    }
+
+    private void DrawResultOverlay()
+    {
+        if (!showResult || !IsInLevel()) return;
+
+        if (resultTitleStyle == null)
+        {
+            resultTitleStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter
+            };
+            resultSubStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true
+            };
+        }
+
+        // Sizes scale with the screen height
+        resultTitleStyle.fontSize = Mathf.RoundToInt(Screen.height * 0.15f);
+        resultSubStyle.fontSize = Mathf.RoundToInt(Screen.height * 0.04f);
+
+        float cy = Screen.height * 0.5f;
+
+        Rect titleRect = new Rect(0f, cy - Screen.height * 0.17f, Screen.width, Screen.height * 0.2f);
+        Rect subRect = new Rect(Screen.width * 0.1f, cy + Screen.height * 0.04f, Screen.width * 0.8f, Screen.height * 0.1f);
+
+        DrawOutlinedLabel(titleRect, resultTitle, resultTitleStyle, resultColor, 1f);
+        DrawOutlinedLabel(subRect, resultSubtitle, resultSubStyle, resultColor, 1f);
+    }
+
+    private void DrawOutlinedLabel(Rect rect, string text, GUIStyle style, Color color, float alpha)
+    {
+        // Make the style itself white in every state, then tint with GUI.contentColor
+        SetAllTextColors(style, Color.white);
+
+        Color previous = GUI.contentColor;
+        float o = Mathf.Max(2f, style.fontSize * 0.04f);
+
+        // Dark outline
+        GUI.contentColor = new Color(0f, 0f, 0f, alpha);
+        GUI.Label(new Rect(rect.x - o, rect.y, rect.width, rect.height), text, style);
+        GUI.Label(new Rect(rect.x + o, rect.y, rect.width, rect.height), text, style);
+        GUI.Label(new Rect(rect.x, rect.y - o, rect.width, rect.height), text, style);
+        GUI.Label(new Rect(rect.x, rect.y + o, rect.width, rect.height), text, style);
+
+        // Colored text on top
+        GUI.contentColor = new Color(color.r, color.g, color.b, alpha);
+        GUI.Label(rect, text, style);
+
+        GUI.contentColor = previous;
+    }
+
+    private void SetAllTextColors(GUIStyle style, Color c)
+    {
+        style.normal.textColor = c;
+        style.hover.textColor = c;
+        style.active.textColor = c;
+        style.focused.textColor = c;
+        style.onNormal.textColor = c;
+        style.onHover.textColor = c;
+        style.onActive.textColor = c;
+        style.onFocused.textColor = c;
     }
 }

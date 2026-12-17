@@ -1,8 +1,7 @@
-
 using UnityEngine.SceneManagement;
 using UnityEngine;
 
-// OpenAI Credit
+// OpenAI + Claude Credit
 public class GameManager : MonoBehaviour
 {
     [Header("Game Settings")]
@@ -58,7 +57,7 @@ public class GameManager : MonoBehaviour
 
         if (timeRemaining <= 0f)
         {
-            WinGame();
+            WinGame("You survived on the arena for so long!");
         }
     }
 
@@ -76,6 +75,9 @@ public class GameManager : MonoBehaviour
         if (!isPlaying)
             return;
 
+        if (GameManager1.Instance != null)
+            GameManager1.Instance.PlayKnockoutSfx();
+
         enemiesRemaining =
             Mathf.Max(0, enemiesRemaining - 1);
 
@@ -83,7 +85,7 @@ public class GameManager : MonoBehaviour
 
         if (enemiesRemaining == 0)
         {
-            WinGame();
+            WinGame("You defeated all the enemies!");
         }
     }
 
@@ -98,7 +100,7 @@ public class GameManager : MonoBehaviour
 
         if (currentAttempts <= 0)
         {
-            LoseGame();
+            LoseGame("You lost all your lives to the sun...");
         }
     }
 
@@ -114,10 +116,16 @@ public class GameManager : MonoBehaviour
         GameplayHudBuilder.Instance.SetTimer(Mathf.Max(0f, timeRemaining), false);
     }
 
-    public void WinGame()
+    public void WinGame(string reason = "You defeated all the enemies!")
     {
         if (!isPlaying) return;
         isPlaying = false;
+
+        if (GameManager1.Instance != null)
+        {
+            GameManager1.Instance.PlayWinMusic();
+            GameManager1.Instance.ShowResult(true, reason);
+        }
 
         if (string.IsNullOrEmpty(nextSceneName))
         {
@@ -129,10 +137,16 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public void LoseGame()
+    public void LoseGame(string reason = "You lost all your lives to the sun...")
     {
         if (!isPlaying) return;
         isPlaying = false;
+
+        if (GameManager1.Instance != null)
+        {
+            GameManager1.Instance.PlayLoseMusic();
+            GameManager1.Instance.ShowResult(false, reason);
+        }
 
         GameSession.attempts = 0;
         Invoke(nameof(LoadFirstLevel), sceneLoadDelay);

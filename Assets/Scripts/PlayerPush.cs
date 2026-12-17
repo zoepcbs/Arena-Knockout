@@ -12,7 +12,7 @@ public class PlayerPush : MonoBehaviour
 
     void Update()
     {
-        // Press F to push enemies
+        // Press Space to push enemies
         if (Keyboard.current != null &&
             Keyboard.current.spaceKey.wasPressedThisFrame &&
             Time.time >= nextPushTime)
@@ -24,6 +24,8 @@ public class PlayerPush : MonoBehaviour
 
     void PushEnemies()
     {
+        bool hitAny = false;
+
         Collider[] nearbyEnemies =
             Physics.OverlapSphere(transform.position, pushRange);
 
@@ -47,9 +49,13 @@ public class PlayerPush : MonoBehaviour
                         ForceMode.Impulse
                     );
 
-                    Debug.Log("Player pushed enemy!");
+                    hitAny = true;
                 }
             }
         }
+
+        // Push hit sound, once per push and only if an enemy was hit
+        if (hitAny && GameManager1.Instance != null)
+            GameManager1.Instance.PlayPushHitSfx();
     }
 }
