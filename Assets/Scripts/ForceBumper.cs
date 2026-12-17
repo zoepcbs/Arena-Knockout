@@ -1,6 +1,5 @@
-
 using UnityEngine;
-//openia
+//openai
 public class ForceBumper : MonoBehaviour
 {
     public float launchForce = 20f;
@@ -8,8 +7,6 @@ public class ForceBumper : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        Debug.Log("Pylon collided with: " + collision.gameObject.name);
-
         PlayerController player =
             collision.collider.GetComponentInParent<PlayerController>();
 
@@ -31,13 +28,15 @@ public class ForceBumper : MonoBehaviour
 
         direction.Normalize();
 
+        // Pylon hit sound
+        if (GameManager1.Instance != null)
+            GameManager1.Instance.PlayPylonHitSfx();
+
         player.ApplyKnockback(direction, launchForce);
 
         playerRb.AddForce(
             Vector3.up * upwardForce,
             ForceMode.Impulse
         );
-
-        Debug.Log("Pylon successfully pushed player!");
     }
 }

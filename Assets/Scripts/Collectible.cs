@@ -1,3 +1,5 @@
+// Claude credit
+
 using UnityEngine;
 
 public class Collectible : MonoBehaviour
@@ -14,6 +16,10 @@ public class Collectible : MonoBehaviour
                 // Grow the player and boost push strength
                 powerUp.CollectCoin();
 
+                // Coin pickup sound
+                if (GameManager1.Instance != null)
+                    GameManager1.Instance.PlayCoinSfx();
+
                 // Update the HUD coin counter
                 GameManager gameManager =
                     FindFirstObjectByType<GameManager>();
@@ -21,7 +27,6 @@ public class Collectible : MonoBehaviour
                 if (gameManager != null)
                     gameManager.CollectCoin();
 
-                Debug.Log("Coin collected! Player upgraded.");
                 gameObject.SetActive(false);
             }
         }
