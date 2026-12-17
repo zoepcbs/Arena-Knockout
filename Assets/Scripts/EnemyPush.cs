@@ -31,14 +31,16 @@ public class EnemyPush : MonoBehaviour
         direction.y = 0f;
         direction.Normalize();
 
-        // Push player backward
-        playerRb.AddForce(
-            direction * pushForce,
-            ForceMode.Impulse
-        );
+        // Push player backward (uses knockback so the player's
+        // movement doesn't cancel the push)
+        PlayerController player =
+            collision.gameObject.GetComponentInParent<PlayerController>();
+
+        if (player != null)
+            player.ApplyKnockback(direction, pushForce);
+        else
+            playerRb.AddForce(direction * pushForce, ForceMode.Impulse);
 
         nextPushTime = Time.time + pushCooldown;
-
-        Debug.Log("Enemy pushed player!");
     }
 }

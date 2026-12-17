@@ -3273,13 +3273,13 @@ MonoBehaviour:
   - {fileID: 1783432696}
   minSpawnInterval: 2
   maxSpawnInterval: 5
-  totalEnemies: 10
+  totalEnemies: 12
   maxEnemies: 5
-  absoluteMaxEnemies: 5
-  extraEnemyChance: 0.35
-  enemySpeed: 2.5
-  enemyPushForce: 10
-  enemyPushCooldown: 2
+  absoluteMaxEnemies: 10
+  extraEnemyChance: 0.2
+  enemySpeed: 4
+  enemyPushForce: 18
+  enemyPushCooldown: 1
 --- !u!4 &1837908066
 Transform:
   m_ObjectHideFlags: 0
